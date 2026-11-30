@@ -1,10 +1,10 @@
 
 export default function connectorPrototype(obj) {
     
-    const defaultRequestTimeout = 9*1000;
+    const defaultRequestTimeout = 10*1000;
 
     return {
-        api_ver: "v1.2.0",   
+        api_ver: "v1.3.0",   
         parent: obj,
         defaultConnectorConfig: {},
         cache: new Map(),
@@ -138,7 +138,7 @@ export default function connectorPrototype(obj) {
                 transactions = transactions_1.filter(el=>(el!==null && el!==undefined))
             } else {
                 transactions = []
-                this.console.error("get_transactions returned an invalid value: ", transactions_1)
+                this.console.error(`[${this.id}] `, "get_transactions returned an invalid value: ", JSON.stringify(transactions_1))
             }
 
             let length = transactions?.length || 0

@@ -136,18 +136,23 @@ export default {
             if (original_error) original_error.apply(base_logger, args);
 
             // Extract message and error object
-            let message = 'Unknown error';
+            let message = '';
             let error = null;
 
             for (const arg of args) {
                 if (typeof arg === 'string' && message === 'Unknown error') {
-                    message = arg;
+                    message = message+arg;
                 } else if (arg instanceof Error) {
                     error = arg;
-                    if (message === 'Unknown error') message = arg.message;
+                    message = message + ' ' + arg.message + JSON.stringify(arg.stack);
                 } else if (arg && typeof arg === 'object' && !error) {
                     error = arg;
+                    message = message + ' ' + JSON.stringify(arg);
                 }
+            }
+
+            if (message.trim() === '') {
+                message = 'Unknown error';
             }
 
             window.dispatchEvent(new CustomEvent('msd-error', {

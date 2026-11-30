@@ -40,7 +40,7 @@ export default function(obj) {
                     timeout
                     ]);
 
-                    if (response?.status!==200) { return this.console.error("non-200 fetch status ", response.statusText, JSON.stringify(response)) }
+                    if (response?.status!==200) { return this.console.error("[Everyday] non-200 fetch status in get_transactions", response.statusText, JSON.stringify(response)) }
 
                     let response_parsed = await response?.json()
 
@@ -50,7 +50,7 @@ export default function(obj) {
                     
                 } catch (e) { 
 
-                    this.console.error("Error in fetch (receipts list function): ", JSON.stringify(e), " limit_fetch_errors: ", limit_fetch_errors, " nextPageToken: ", nextPageToken) 
+                    this.console.error("[Everyday] Failure in fetch (receipts list function): ", JSON.stringify(e), " limit_fetch_errors: ", limit_fetch_errors, " nextPageToken: ", nextPageToken) 
                     limit_fetch_errors--
                     if (limit_fetch_errors<=0) { this.console.error("Too many fetch errors") ; return file}
 
@@ -110,7 +110,7 @@ export default function(obj) {
 
             const c = this.config
 
-            const cookie = await this._getCookie({name: c.auth_cookie_name, url: c.auth_cookie_url})
+            const cookie = await this._getTokenObject({name: c.auth_cookie_name, url: c.auth_cookie_url})
 
             if (!cookie) { return }
 
@@ -226,7 +226,7 @@ export default function(obj) {
                     "credentials": "include"
                     });
 
-                if (f.status!==200) { this.console.error("Error in get_customer_id: ", f.statusText, f) ; return undefined }
+                if (f.status!==200) { this.console.error("[Everyday] Error in get_customer_id: ", f.statusText, f) ; return undefined }
 
                 const d = await f.json()
 
@@ -236,7 +236,7 @@ export default function(obj) {
 
                 return id
             } catch (e) {
-                this.console.error("Error in get_customer_id: ", e)
+                this.console.error("[Everyday] Error in get_customer_id (2): ", e)
                 return undefined
             }
         }
@@ -245,7 +245,7 @@ export default function(obj) {
 
             const c = this.config
 
-            const cookie = await this._getCookie({url: c.auth_cookie_url, name: c.auth_cookie_name})
+            const cookie = await this._getTokenObject({url: c.auth_cookie_url, name: c.auth_cookie_name})
 
             if (cookie && cookie.accessTokenExpired==='N') {
                 // await this.state.set({auth_state: "authenticated" })
@@ -256,22 +256,25 @@ export default function(obj) {
             return false
         }
         ,
-        async _getCookie(a) {
+        async _getTokenObject(a) {
 
             // const cookie = await cookieStore.get(a.name) // TODO: handle multiple cookies with the same name
 
-            let cookie;
+            let tokenObject = undefined;
 
             try {
-                cookie = JSON.parse(localStorage[a.name])
+                tokenObject = localStorage.getItem(a.name);
+                if (tokenObject) {
+                    return JSON.parse(tokenObject);
+                }
             } catch (e) {
-                this.console.error("Error in _getCookie: ", e)
+                this.console.error("Error in _getTokenObject (Everyday Connector): ", e, " localStorage.getItem(", a.name, ")");
                 return undefined
             }
 
-            if (!cookie) { return undefined }
+            if (!tokenObject) { return undefined }
 
-            return cookie 
+            return tokenObject 
         }
 
     }

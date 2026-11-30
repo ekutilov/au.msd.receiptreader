@@ -63,7 +63,7 @@ export default function(obj) {
                     }
 
                 } catch (e) {
-                    this.console.error('error in coles transactions scraper: ', e)
+                    this.console.error('error in coles transactions scraper (instore get_transactions, fetch or json): ', e)
                     timeout = timeout + 400
                     if (error_counter-- === 0) {
                         stop_flag = true
@@ -77,7 +77,7 @@ export default function(obj) {
             stop_flag = false
             page = 1
             error_counter = c.limit_fetch_errors
-            timeout = 600
+            timeout = 300
 
             while (!stop_flag) {
                 try {
@@ -93,7 +93,6 @@ export default function(obj) {
 
                     if (req?.status !== 200) {
                         this.console.error('Error in the fetch request to coles bff (get_transactions, online). Status: ', req?.status, 'fetch response: ', JSON.stringify(req))
-
                     }
 
                     let page_content = await req.json()
@@ -114,7 +113,7 @@ export default function(obj) {
                     }
 
                 } catch (e) {  
-                    this.console.error('Error in transactions scraper (online): ', e?.message)
+                    this.console.error('Error in transactions scraper (online, get_transactions, fetch or json parse failure): ', e?.message)
                     timeout = timeout + 400
                     if (error_counter-- === 0) {
                         stop_flag = true
@@ -141,6 +140,10 @@ export default function(obj) {
             const next_buildId = (await this.coles_credentials())?.next_buildId || c.next_buildId 
 
             let order_url, order_headers, order_node
+
+            const stumble_chance = c.stumble_chance || 0.1
+            const stumble_delay_constant = c.stumble_delay || 1000
+            const stumble_delay_random = c.stumble_delay_random || 4000
 
             if (transaction_obj._order_type === "online") {
                 order_url = c.order_online_url 
@@ -193,8 +196,14 @@ export default function(obj) {
                 }
 
                 transaction = {...transaction, ...page_content}
-                await new Promise(r => setTimeout(r, 750))
+                await new Promise(r => setTimeout(r, 500))
 
+                // stumble for stumble_delay if random number is less than stumble_chance
+                if (Math.random() < stumble_chance) {
+                    const stumble_delay = stumble_delay_constant + Math.floor(Math.random() * stumble_delay_random)
+                    this.console.log(`Stumbling for ${stumble_delay} ms...`)
+                    await new Promise(r => setTimeout(r, stumble_delay))
+                }
 
             }
 
@@ -204,7 +213,7 @@ export default function(obj) {
 
                 try {
                     const timeout = new Promise((_, reject) =>
-                        setTimeout(() => reject(new Error("Timeout: fetch request took too long")), 7000) // 5 seconds timeout
+                        setTimeout(() => reject(new Error("Timeout: fetch request took too long")), 5000) // 5 seconds timeout
                     );
                     const invoice_name = Object.values(transaction?.orderAttributes?.invoices).filter((e)=>e.format=="HTML")?.[0]?.fileName.match(/(.*)\.xml/)[1]
                     this.console.debug('invoice_name: ', invoice_name)
@@ -242,8 +251,6 @@ export default function(obj) {
                         this.console.error('Error in the fetch request - likely a timeout (get_ereceipt, invoice).')
                     }
 
-
-
                     this.console.debug('invoice fetch result: ', JSON.stringify(req).slice(0, 2000))
 
                     if (req.status !== 200) {
@@ -252,18 +259,30 @@ export default function(obj) {
                         this.console.log('fetch_object: ', req, req.status)
                     }
 
-                    const req_text = await req?.text()
+                    // const req_text = await req?.text()
 
-                    const rx = /\<script\s+id\=\"__NEXT_DATA__\".*?\>(.*?)\<\/script/gm 
-                    const match = rx.exec(req_text)
 
-                    if (match && match[1]) {
-                        const props = JSON.parse(match[1])
-                        if (!props) { this.console.error("Invoice parse failed: ", req_text) }
-                        transaction.invoice = props
-                    } else {
-                        this.console.error("Invoice parse failed: __NEXT_DATA__ not found", req_text)
-                    }
+                    const blob = await req?.blob(); // 1. Get response as a Blob
+
+                    const base64Data = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result); // 2. Contains the base64 data string
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob); // 3. Read blob as Data URL
+                    });
+
+                    if (base64Data) transaction.invoice = {pdf: base64Data, invoice_name: invoice_name}
+
+                    // const rx = /\<script\s+id\=\"__NEXT_DATA__\".*?\>(.*?)\<\/script/gm 
+                    // const match = rx.exec(req_text)
+
+                    // if (match && match[1]) {
+                    //     const props = JSON.parse(match[1])
+                    //     if (!props) { this.console.error("Invoice parse failed: ", req_text) }
+                    //     transaction.invoice = props
+                    // } else {
+                    //     this.console.error("Invoice parse failed: __NEXT_DATA__ not found", req_text)
+                    // }
                 } catch (e) {
                     this.console.error(`Invoice capture is unsuccessful [${this.id}]: `, e)
                 }
@@ -305,7 +324,7 @@ export default function(obj) {
                 }
 
             } catch (e) {
-                this.console.error('error in page_is_authorised: ', e.message)
+                this.console.error('[Coles] Error in page_is_authorised (fetch failure or json): ', JSON.stringify(e.message))
                 return false
             }
 
@@ -380,7 +399,7 @@ export default function(obj) {
                 }
                 return id
             } catch (e) {
-                this.console.error('error in get_customer_id: ', e.message)
+                this.console.error('[Coles] error in get_customer_id: ', e.message)
                 return undefined
             }
         },
@@ -411,24 +430,4 @@ export default function(obj) {
         },
     }
 }
-
-
-
-
-async function inject_iframe(url) {
-
-    const existing_iframe = document.getElementById("coles_invoice_iframe")
-
-    if (existing_iframe) {
-        existing_iframe.src = url
-        return existing_iframe
-    } else{
-        const iframe = document.createElement('iframe')
-        iframe.src = url
-        iframe.id = "coles_invoice_iframe"
-        document.body.appendChild(iframe)
-        return iframe
-    }
-}
-
 

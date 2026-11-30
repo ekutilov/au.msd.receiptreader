@@ -6,7 +6,7 @@ export default {
     short_description: "Everyday Rewards (Woolworths Group)",
     doc: "",
     url_match_pattern: ["*://*.everyday.com.au/*"],
-    ver: "3.3.0",
+    ver: "3.3.2",
     config: {
         transactions_graphql_url: 'https://apigee-prod.api-wr.com/wx/v1/bff/graphql',
         receipt_graphql_url: 'https://apigee-prod.api-wr.com/wx/v1/bff/graphql',

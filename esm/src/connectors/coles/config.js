@@ -6,7 +6,7 @@ export default {
     short_description: "Coles",
     doc: "",
     url_match_pattern: ["*://*.coles.com.au/*"],
-    ver: "3.2.0",
+    ver: "3.7.0",
 
     config: {
         receipts_bff_link_short: 'https://apigw.coles.com.au/digital/colesappbff/v3/api/1/transactionHistory?limit=5&page=1&inStoreOnly=false&includeWATobacco=true',
@@ -74,7 +74,7 @@ export default {
             'ocp-apim-subscription-key': 'eae83861d1cd4de6bb9cd8a2cd6f041e'
         },
         order_online_node: [],
-        order_invoice_url: "https://www.coles.com.au/account/orders/___ORDERID___/invoice/___INVOICE_NAME___?transactionId=___INVOICE_NAME___",
+        order_invoice_url: "https://www.coles.com.au/account/orders/___ORDERID___/invoice/pdf/___INVOICE_NAME___.pdf?transactionId=___INVOICE_NAME___", // "https://www.coles.com.au/account/orders/___ORDERID___/invoice/___INVOICE_NAME___?transactionId=___INVOICE_NAME___",
         order_invoice_headers: { 
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
             'cache-control':'no-cache',
@@ -83,6 +83,9 @@ export default {
         }
         ,
         limit_fetch_errors: 8,
+        stumble_chance: 0.25,
+        stumble_delay_constant: 1000,
+        stumble_delay_random: 5000,
     },
 
 }
