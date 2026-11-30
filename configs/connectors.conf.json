@@ -1,6 +1,6 @@
 {
     "updated_ts": 1783332663,
-    "config_ver": "1.0.1",
+    "config_ver": "1.1.0",
     "connectors": {
         "coles": {
             "enabled": true,
@@ -73,7 +73,7 @@
                     "ocp-apim-subscription-key": "eae83861d1cd4de6bb9cd8a2cd6f041e"
                 },
                 "order_online_node": [],
-                "order_invoice_url": "https://www.coles.com.au/account/orders/___ORDERID___/invoice/___INVOICE_NAME___?transactionId=___INVOICE_NAME___",
+                "order_invoice_url": "https://www.coles.com.au/account/orders/___ORDERID___/invoice/pdf/___INVOICE_NAME___.pdf?transactionId=___INVOICE_NAME___",
                 "order_invoice_headers": { 
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
                     "cache-control":"no-cache",
@@ -81,7 +81,10 @@
                     "ocp-apim-subscription-key": null
                 }
                 ,
-                "limit_fetch_errors": 8
+                "limit_fetch_errors": 8,
+                "stumble_chance": 0.25,
+                "stumble_delay_constant": 1000,
+                "stumble_delay_random": 5000
             }
         },
         "everyday":{
@@ -122,6 +125,71 @@
                 "instore_receipt_request_url": "https://api.slyp.com.au/v1/loyalty/web-receipts/___ERA_HASH___",
                 "weburl_transformer_regex": "^https://receipts\\.slyp\\.com\\.au/(.*?)(?:/view)?$",
                 "instore_receipt_node": ""
+            }
+        },
+        "bunnings": {
+            "enabled": true,
+            "name": "Bunnings Warehouse",
+            "id": "bunnings",
+            "url_match_pattern": [
+                "*://*.bunnings.com.au/*"
+            ],
+            "ver": "1.0.0",
+            "config": {
+                "auth_check_url": "https://www.bunnings.com.au/apis/auth/session",
+                "auth_check_headers": {
+                    "accept": "application/json"
+                },
+                "transactions_url": "https://www.bunnings.com.au/_apis/v1/cos/transaction/transactions/search?$fullPage=true&$top=50&$orderby=transactionDate%20desc&continuationToken=",
+                "transactions_headers": {
+                    "Accept": "application/json, text/plain, */*",
+                    "Content-Type": "application/json",
+                    "clientId": "mHPVWnzuBkrW7rmt56XGwKkb5Gp9BJMk",
+                    "stream": "RETAIL",
+                    "locale": "en_AU",
+                    "country": "AU",
+                    "currency": "AUD"
+                },
+                "transactions_node": [
+                    "data",
+                    "items"
+                ],
+                "transactions_pagination": {
+                    "type": "cursor",
+                    "param_name": "continuationToken",
+                    "page_size": 50,
+                    "start_page": 1,
+                    "next_token_path": [
+                        "data",
+                        "_meta",
+                        "continuationToken"
+                    ]
+                },
+                "online_transactions_url": "https://www.bunnings.com.au/_apis/v1/cos/orders/search?$top=30&$fullPage=false&continuationToken=",
+                "online_transactions_headers": {
+                    "Accept": "application/json, text/plain, */*",
+                    "Content-Type": "application/json",
+                    "clientId": "mHPVWnzuBkrW7rmt56XGwKkb5Gp9BJMk",
+                    "stream": "RETAIL",
+                    "locale": "en_AU",
+                    "country": "AU",
+                    "currency": "AUD"
+                },
+                "receipt_url": "https://www.bunnings.com.au/_apis/v1/cos/transaction/transactions/___ORDERID___",
+                "receipt_headers": {
+                    "Accept": "application/json, text/plain, */*",
+                    "clientId": "mHPVWnzuBkrW7rmt56XGwKkb5Gp9BJMk",
+                    "stream": "RETAIL",
+                    "locale": "en_AU",
+                    "country": "AU",
+                    "currency": "AUD"
+                },
+                "receipt_node": [
+                    "data",
+                    "data"
+                ],
+                "receipt_id_field": "transactionRef",
+                "limit_fetch_errors": 5
             }
         }
     }
