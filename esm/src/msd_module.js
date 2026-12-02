@@ -128,37 +128,37 @@ export default {
         const base_logger = logger_object || console;
         const wrapped_logger = Object.create(base_logger);
 
-        // Ensure we have an error method to wrap
-        const original_error = base_logger.error || console.error;
+        for (const method of ['log', 'debug', 'warn', 'error']) {
+            const original_method = base_logger[method] || console[method];
 
-        wrapped_logger.error = function(...args) {
-            // Call original error method
-            if (original_error) original_error.apply(base_logger, args);
+            wrapped_logger[method] = function(...args) {
+                if (original_method) original_method.apply(base_logger, args);
+                if (method !== 'error') return;
 
-            // Extract message and error object
-            let message = '';
-            let error = null;
+                let message = '';
+                let error = null;
 
-            for (const arg of args) {
-                if (typeof arg === 'string' && message === 'Unknown error') {
-                    message = message+arg;
-                } else if (arg instanceof Error) {
-                    error = arg;
-                    message = message + ' ' + arg.message + JSON.stringify(arg.stack);
-                } else if (arg && typeof arg === 'object' && !error) {
-                    error = arg;
-                    message = message + ' ' + JSON.stringify(arg);
+                for (const arg of args) {
+                    if (typeof arg === 'string' && message === 'Unknown error') {
+                        message = message + arg;
+                    } else if (arg instanceof Error) {
+                        error = arg;
+                        message = message + ' ' + arg.message + JSON.stringify(arg.stack);
+                    } else if (arg && typeof arg === 'object' && !error) {
+                        error = arg;
+                        message = message + ' ' + JSON.stringify(arg);
+                    }
                 }
-            }
 
-            if (message.trim() === '') {
-                message = 'Unknown error';
-            }
+                if (message.trim() === '') {
+                    message = 'Unknown error';
+                }
 
-            window.dispatchEvent(new CustomEvent('msd-error', {
-                detail: { message, error, ts: Date.now() }
-            }));
-        };
+                window.dispatchEvent(new CustomEvent('msd-error', {
+                    detail: { message, error, ts: Date.now() }
+                }));
+            };
+        }
 
         this.logger = wrapped_logger;
     }
