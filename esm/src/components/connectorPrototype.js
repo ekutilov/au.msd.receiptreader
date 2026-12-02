@@ -4,7 +4,7 @@ export default function connectorPrototype(obj) {
     const defaultRequestTimeout = 10*1000;
 
     return {
-        api_ver: "v1.3.0",   
+        api_ver: "v1.3.1",   
         parent: obj,
         defaultConnectorConfig: {},
         cache: new Map(),
